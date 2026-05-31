@@ -5,12 +5,17 @@
   einfuegen und ENTER druecken. Danach auf PLAY druecken.
 
   Erstellt:
-   - Riesige Grasflaeche (keine Baseplate)
-   - 6 Plots fuer 6 Spieler (automatische Zuweisung)
+   - Riesige Grasflaeche (keine Baseplate), cinematischer Look
+   - 6 Plots fuer 6 Spieler (automatische Zuweisung) - OHNE Neon
    - Start mit 100 Geld
-   - Laufband kaufen (100 Geld)
-   - Kruemel-Haufen: E gedrueckt halten (5s) -> Teile schweben
-     & bauen sich (Lego-Stil) -> Reifen faehrt aufs Laufband
+   - Laufband kaufen (100 Geld) - Reifen liegt korrekt OBEN auf
+     dem Band und rollt physikalisch richtig
+   - Kruemel-Haufen: E gedrueckt halten -> Reifen wird gebaut
+   - AUTO-MASCHINE kaufen (200 Geld): steht am Anfang vom Laufband
+     und baut Reifen automatisch (mit Dampf/Funken-Animation)
+   - WASCHANLAGE kaufen (500 Geld): in der Mitte vom Laufband.
+     Der Reifen faehrt hindurch, wird mit Wasser & Buersten
+     gewaschen -> sauberer Reifen, mehr Geld!
    - Inventar-UI mit Verkaufen + coole Animationen
 ============================================================
 ]]
@@ -48,29 +53,64 @@ end
 
 -- ============ LICHT / ATMOSPHAERE (cinematischer Look, kein Neon) ============
 pcall(function() Lighting.Technology = Enum.Technology.Future end)
-Lighting.Brightness = 2
-Lighting.OutdoorAmbient = Color3.fromRGB(108, 118, 132)
-Lighting.Ambient = Color3.fromRGB(70, 74, 84)
-Lighting.ClockTime = 14.4
-Lighting.GeographicLatitude = 18
-Lighting.ExposureCompensation = 0.15
-Lighting.EnvironmentDiffuseScale = 0.55
-Lighting.EnvironmentSpecularScale = 0.85
+Lighting.Brightness = 2.2
+Lighting.OutdoorAmbient = Color3.fromRGB(112, 122, 138)
+Lighting.Ambient = Color3.fromRGB(74, 78, 90)
+Lighting.ClockTime = 15.1
+Lighting.GeographicLatitude = 20
+Lighting.ExposureCompensation = 0.18
+Lighting.EnvironmentDiffuseScale = 0.6
+Lighting.EnvironmentSpecularScale = 0.9
 for _, n in ipairs({"FT_Atmosphere", "FT_Bloom", "FT_Sun", "FT_CC"}) do
 	local ex = Lighting:FindFirstChild(n) ; if ex then ex:Destroy() end
 end
 local atm = Instance.new("Atmosphere")
-atm.Name = "FT_Atmosphere" ; atm.Density = 0.3 ; atm.Haze = 1.4 ; atm.Glare = 0.2
-atm.Color = Color3.fromRGB(199, 209, 224) ; atm.Decay = Color3.fromRGB(106, 112, 125) ; atm.Parent = Lighting
+atm.Name = "FT_Atmosphere" ; atm.Density = 0.32 ; atm.Haze = 1.6 ; atm.Glare = 0.25
+atm.Color = Color3.fromRGB(201, 211, 226) ; atm.Decay = Color3.fromRGB(108, 114, 128) ; atm.Parent = Lighting
 local bloom = Instance.new("BloomEffect")
-bloom.Name = "FT_Bloom" ; bloom.Intensity = 0.35 ; bloom.Size = 24 ; bloom.Threshold = 1.5 ; bloom.Parent = Lighting
+bloom.Name = "FT_Bloom" ; bloom.Intensity = 0.4 ; bloom.Size = 26 ; bloom.Threshold = 1.6 ; bloom.Parent = Lighting
 local sun = Instance.new("SunRaysEffect")
-sun.Name = "FT_Sun" ; sun.Intensity = 0.1 ; sun.Spread = 0.6 ; sun.Parent = Lighting
+sun.Name = "FT_Sun" ; sun.Intensity = 0.12 ; sun.Spread = 0.6 ; sun.Parent = Lighting
 local cc = Instance.new("ColorCorrectionEffect")
-cc.Name = "FT_CC" ; cc.Brightness = 0.02 ; cc.Contrast = 0.08 ; cc.Saturation = 0.12
+cc.Name = "FT_CC" ; cc.Brightness = 0.02 ; cc.Contrast = 0.1 ; cc.Saturation = 0.14
 cc.TintColor = Color3.fromRGB(255, 252, 246) ; cc.Parent = Lighting
 local clouds = Workspace.Terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
-clouds.Cover = 0.55 ; clouds.Density = 0.5 ; clouds.Color = Color3.fromRGB(245, 248, 255) ; clouds.Parent = Workspace.Terrain
+clouds.Cover = 0.58 ; clouds.Density = 0.5 ; clouds.Color = Color3.fromRGB(245, 248, 255) ; clouds.Parent = Workspace.Terrain
+
+-- ============ KLEINE BAU-HELFER ============
+local function newPart(props, parent)
+	local part = Instance.new("Part")
+	part.Anchored = true
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	for k, v in pairs(props) do part[k] = v end
+	part.Parent = parent
+	return part
+end
+
+local function emitter(parent, props)
+	local pe = Instance.new("ParticleEmitter")
+	for k, v in pairs(props) do pe[k] = v end
+	pe.Enabled = false
+	pe.Parent = parent
+	return pe
+end
+
+local function billboard(adornee, text, accent, sx, sy, offY)
+	local bb = Instance.new("BillboardGui")
+	bb.Adornee = adornee ; bb.Size = UDim2.new(0, sx, 0, sy)
+	bb.StudsOffset = Vector3.new(0, offY, 0) ; bb.AlwaysOnTop = true ; bb.MaxDistance = 220 ; bb.Parent = adornee
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.new(1, 0, 1, 0) ; frame.BackgroundColor3 = Color3.fromRGB(22, 24, 32)
+	frame.BackgroundTransparency = 0.1 ; frame.Parent = bb
+	local uic = Instance.new("UICorner") ; uic.CornerRadius = UDim.new(0, 10) ; uic.Parent = frame
+	local us = Instance.new("UIStroke") ; us.Color = accent ; us.Thickness = 2 ; us.Parent = frame
+	local lbl = Instance.new("TextLabel")
+	lbl.BackgroundTransparency = 1 ; lbl.Position = UDim2.new(0, 6, 0, 4) ; lbl.Size = UDim2.new(1, -12, 1, -8)
+	lbl.Text = text ; lbl.Font = Enum.Font.GothamBold ; lbl.TextColor3 = Color3.fromRGB(240, 244, 255)
+	lbl.TextScaled = true ; lbl.Parent = frame
+	return bb, lbl
+end
 
 -- ============ MAP ============
 local gameFolder = Instance.new("Folder")
@@ -83,7 +123,7 @@ grass.Size = Vector3.new(1200, 8, 800)
 grass.Position = Vector3.new(0, -4, 0)
 grass.Anchored = true
 grass.Material = Enum.Material.Grass
-grass.Color = Color3.fromRGB(86, 140, 64)
+grass.Color = Color3.fromRGB(83, 138, 70)
 grass.TopSurface = Enum.SurfaceType.Smooth
 grass.Parent = gameFolder
 
@@ -117,193 +157,208 @@ local function makePlot(i, c, accent)
 	plot.Parent = plotsFolder
 	plot:SetAttribute("OwnerUserId", 0)
 	plot:SetAttribute("HasConveyor", false)
+	plot:SetAttribute("HasMachine", false)
+	plot:SetAttribute("HasCleaner", false)
 
-	local border = Instance.new("Part")
-	border.Name = "Border"
-	border.Anchored = true
-	border.Size = Vector3.new(104, 2, 104)
-	border.Position = c + Vector3.new(0, 0.4, 0)
-	border.Material = Enum.Material.Neon
-	border.Color = accent
-	border.TopSurface = Enum.SurfaceType.Smooth
-	border.Parent = plot
-
-	local floor = Instance.new("Part")
-	floor.Name = "Floor"
-	floor.Anchored = true
-	floor.Size = Vector3.new(100, 1, 100)
-	floor.Position = c + Vector3.new(0, 0.5, 0)
-	floor.Material = Enum.Material.WoodPlanks
-	floor.Color = Color3.fromRGB(64, 54, 44)
-	floor.TopSurface = Enum.SurfaceType.Smooth
-	floor.Parent = plot
+	-- ----- Boden + Rahmen (Metall/Beton statt Neon) -----
+	newPart({ Name = "Border", Size = Vector3.new(106, 2, 106), Position = c + Vector3.new(0, 0.6, 0),
+		Material = Enum.Material.Metal, Color = Color3.fromRGB(46, 49, 58) }, plot)
+	local floor = newPart({ Name = "Floor", Size = Vector3.new(100, 1.2, 100), Position = c + Vector3.new(0, 1.0, 0),
+		Material = Enum.Material.Concrete, Color = Color3.fromRGB(74, 78, 88) }, plot)
 	plot.PrimaryPart = floor
+	for _, d in ipairs({
+		{ Vector3.new(106, 0.5, 3), c + Vector3.new(0, 1.7, 51.5) },
+		{ Vector3.new(106, 0.5, 3), c + Vector3.new(0, 1.7, -51.5) },
+		{ Vector3.new(3, 0.5, 106), c + Vector3.new(51.5, 1.7, 0) },
+		{ Vector3.new(3, 0.5, 106), c + Vector3.new(-51.5, 1.7, 0) },
+	}) do
+		newPart({ Name = "Trim", Size = d[1], Position = d[2], Material = Enum.Material.SmoothPlastic, Color = accent }, plot)
+	end
 
-	local sp = Instance.new("Part")
-	sp.Name = "Spawn"
-	sp.Anchored = true
-	sp.CanCollide = false
-	sp.Transparency = 1
-	sp.Size = Vector3.new(4, 1, 4)
-	sp.Position = c + Vector3.new(-32, 1.5, -32)
-	sp.Parent = plot
+	local sp = newPart({ Name = "Spawn", Size = Vector3.new(4, 1, 4), Position = c + Vector3.new(-32, 2, -32),
+		CanCollide = false, Transparency = 1 }, plot)
 
-	-- Schild
-	local pole = Instance.new("Part")
-	pole.Name = "Sign"
-	pole.Anchored = true
-	pole.Size = Vector3.new(2, 16, 2)
-	pole.Position = c + Vector3.new(0, 8.5, -46)
-	pole.Material = Enum.Material.Metal
-	pole.Color = Color3.fromRGB(50, 50, 60)
-	pole.Parent = plot
+	-- ----- Eckige Laternen (echte Lichter, kein Neon) -----
+	for _, corner in ipairs({ Vector3.new(42, 0, 42), Vector3.new(-42, 0, 42), Vector3.new(42, 0, -42), Vector3.new(-42, 0, -42) }) do
+		newPart({ Name = "LampPole", Size = Vector3.new(1.4, 15, 1.4), Position = c + corner + Vector3.new(0, 9, 0),
+			Material = Enum.Material.Metal, Color = Color3.fromRGB(38, 40, 48) }, plot)
+		local head = newPart({ Name = "LampHead", Size = Vector3.new(3.4, 1.6, 3.4), Position = c + corner + Vector3.new(0, 16.4, 0),
+			Material = Enum.Material.SmoothPlastic, Color = Color3.fromRGB(255, 246, 220) }, plot)
+		local pl = Instance.new("PointLight")
+		pl.Color = Color3.fromRGB(255, 236, 200) ; pl.Brightness = 1.6 ; pl.Range = 30 ; pl.Parent = head
+	end
+
+	-- ----- Schild -----
+	local pole = newPart({ Name = "Sign", Size = Vector3.new(2, 16, 2), Position = c + Vector3.new(0, 9, -48),
+		Material = Enum.Material.Metal, Color = Color3.fromRGB(50, 52, 62) }, plot)
 	local bb = Instance.new("BillboardGui")
-	bb.Name = "Info"
-	bb.Adornee = pole
-	bb.Size = UDim2.new(0, 230, 0, 80)
-	bb.StudsOffset = Vector3.new(0, 10, 0)
-	bb.AlwaysOnTop = true
-	bb.Parent = pole
+	bb.Name = "Info" ; bb.Adornee = pole ; bb.Size = UDim2.new(0, 230, 0, 80)
+	bb.StudsOffset = Vector3.new(0, 10, 0) ; bb.AlwaysOnTop = true ; bb.Parent = pole
 	local frame = Instance.new("Frame")
-	frame.Size = UDim2.new(1, 0, 1, 0)
-	frame.BackgroundColor3 = Color3.fromRGB(24, 26, 36)
-	frame.BackgroundTransparency = 0.1
-	frame.Parent = bb
+	frame.Size = UDim2.new(1, 0, 1, 0) ; frame.BackgroundColor3 = Color3.fromRGB(24, 26, 36)
+	frame.BackgroundTransparency = 0.1 ; frame.Parent = bb
 	local uic = Instance.new("UICorner") uic.CornerRadius = UDim.new(0, 12) uic.Parent = frame
 	local us = Instance.new("UIStroke") us.Color = accent us.Thickness = 2 us.Parent = frame
 	local title = Instance.new("TextLabel")
-	title.BackgroundTransparency = 1
-	title.Size = UDim2.new(1, 0, 0.5, 0)
-	title.Text = "PLOT " .. i
-	title.Font = Enum.Font.GothamBlack
-	title.TextColor3 = accent
-	title.TextScaled = true
-	title.Parent = frame
+	title.BackgroundTransparency = 1 ; title.Size = UDim2.new(1, 0, 0.5, 0)
+	title.Text = "PLOT " .. i ; title.Font = Enum.Font.GothamBlack
+	title.TextColor3 = accent ; title.TextScaled = true ; title.Parent = frame
 	local owner = Instance.new("TextLabel")
-	owner.Name = "Owner"
-	owner.BackgroundTransparency = 1
-	owner.Position = UDim2.new(0, 0, 0.5, 0)
-	owner.Size = UDim2.new(1, 0, 0.5, 0)
-	owner.Text = "Frei"
-	owner.Font = Enum.Font.Gotham
-	owner.TextColor3 = Color3.fromRGB(220, 220, 230)
-	owner.TextScaled = true
-	owner.Parent = frame
+	owner.Name = "Owner" ; owner.BackgroundTransparency = 1 ; owner.Position = UDim2.new(0, 0, 0.5, 0)
+	owner.Size = UDim2.new(1, 0, 0.5, 0) ; owner.Text = "Frei" ; owner.Font = Enum.Font.Gotham
+	owner.TextColor3 = Color3.fromRGB(220, 220, 230) ; owner.TextScaled = true ; owner.Parent = frame
 
-	-- Shop
-	local shop = Instance.new("Part")
-	shop.Name = "ShopPart"
-	shop.Anchored = true
-	shop.Size = Vector3.new(8, 6, 8)
-	shop.Position = c + Vector3.new(-30, 3, 30)
-	shop.Material = Enum.Material.Neon
-	shop.Color = Color3.fromRGB(120, 170, 255)
-	shop.Parent = plot
-	local shopBB = Instance.new("BillboardGui")
-	shopBB.Adornee = shop ; shopBB.Size = UDim2.new(0, 120, 0, 40)
-	shopBB.StudsOffset = Vector3.new(0, 5, 0) ; shopBB.AlwaysOnTop = true ; shopBB.Parent = shop
-	local shopLbl = Instance.new("TextLabel")
-	shopLbl.BackgroundTransparency = 1 ; shopLbl.Size = UDim2.new(1, 0, 1, 0)
-	shopLbl.Text = "SHOP" ; shopLbl.Font = Enum.Font.GothamBlack
-	shopLbl.TextColor3 = Color3.fromRGB(255, 255, 255) ; shopLbl.TextScaled = true ; shopLbl.Parent = shopBB
+	-- ----- Shop (Laufband kaufen) -----
+	local shop = newPart({ Name = "ShopPart", Size = Vector3.new(8, 7, 8), Position = c + Vector3.new(-30, 4.1, 28),
+		Material = Enum.Material.Metal, Color = Color3.fromRGB(50, 54, 66) }, plot)
+	newPart({ Name = "ShopAccent", Size = Vector3.new(8.4, 1.2, 8.4), Position = c + Vector3.new(-30, 6.6, 28),
+		Material = Enum.Material.SmoothPlastic, Color = accent }, plot)
+	billboard(shop, "LAUFBAND\n100 Geld", accent, 150, 54, 5.5)
 	local buyPrompt = Instance.new("ProximityPrompt")
-	buyPrompt.Name = "BuyConveyor"
-	buyPrompt.ActionText = "Laufband kaufen"
-	buyPrompt.ObjectText = "Shop - 100 Geld"
-	buyPrompt.KeyboardKeyCode = Enum.KeyCode.E
-	buyPrompt.HoldDuration = 0
-	buyPrompt.MaxActivationDistance = 14
-	buyPrompt.RequiresLineOfSight = false
-	buyPrompt.Parent = shop
+	buyPrompt.Name = "BuyConveyor" ; buyPrompt.ActionText = "Laufband kaufen" ; buyPrompt.ObjectText = "Shop - 100 Geld"
+	buyPrompt.KeyboardKeyCode = Enum.KeyCode.E ; buyPrompt.HoldDuration = 0 ; buyPrompt.MaxActivationDistance = 14
+	buyPrompt.RequiresLineOfSight = false ; buyPrompt.Enabled = false ; buyPrompt.Parent = shop
 
-	-- Kruemel-Haufen
-	local pile = Instance.new("Part")
-	pile.Name = "KruemelPile"
-	pile.Anchored = true
-	pile.Size = Vector3.new(8, 3, 8)
-	pile.Position = c + Vector3.new(20, 2, 34)
-	pile.Material = Enum.Material.Slate
-	pile.Color = Color3.fromRGB(74, 66, 58)
-	pile.Parent = plot
+	-- ----- Kruemel-Haufen (manuell bauen) -----
+	local pile = newPart({ Name = "KruemelPile", Size = Vector3.new(8, 3, 8), Position = c + Vector3.new(2, 2.6, 30),
+		Material = Enum.Material.Slate, Color = Color3.fromRGB(74, 66, 58) }, plot)
 	for _ = 1, 12 do
-		local cr = Instance.new("Part")
-		cr.Anchored = true ; cr.CanCollide = false
 		local s = math.random(8, 18) / 10
-		cr.Size = Vector3.new(s, s, s)
-		cr.Position = pile.Position + Vector3.new(math.random(-32, 32) / 10, 1.8 + math.random(0, 14) / 10, math.random(-32, 32) / 10)
-		cr.Color = Color3.fromRGB(58, 52, 46)
-		cr.Material = Enum.Material.Slate
-		cr.Parent = pile
+		newPart({ Name = "Crumb", CanCollide = false, Size = Vector3.new(s, s, s),
+			Position = pile.Position + Vector3.new(math.random(-32, 32) / 10, 1.8 + math.random(0, 14) / 10, math.random(-32, 32) / 10),
+			Color = Color3.fromRGB(58, 52, 46), Material = Enum.Material.Slate }, pile)
 	end
 	local buildPrompt = Instance.new("ProximityPrompt")
-	buildPrompt.Name = "Build"
-	buildPrompt.ActionText = "Reifen bauen"
-	buildPrompt.ObjectText = "Kruemel (E halten)"
-	buildPrompt.KeyboardKeyCode = Enum.KeyCode.E
-	buildPrompt.HoldDuration = 5
-	buildPrompt.MaxActivationDistance = 14
-	buildPrompt.RequiresLineOfSight = false
-	buildPrompt.Enabled = false
-	buildPrompt.Parent = pile
+	buildPrompt.Name = "Build" ; buildPrompt.ActionText = "Reifen bauen" ; buildPrompt.ObjectText = "Kruemel (E halten)"
+	buildPrompt.KeyboardKeyCode = Enum.KeyCode.E ; buildPrompt.HoldDuration = 4 ; buildPrompt.MaxActivationDistance = 14
+	buildPrompt.RequiresLineOfSight = false ; buildPrompt.Enabled = false ; buildPrompt.Parent = pile
 
-	-- Laufband (versteckt bis gekauft)
+	-- ----- Deko-Kisten -----
+	for _, cr in ipairs({ Vector3.new(-12, 0, 30), Vector3.new(-14, 0, 33), Vector3.new(-11, 0, 33.5) }) do
+		newPart({ Name = "Crate", Size = Vector3.new(3.5, 3.5, 3.5), Position = c + cr + Vector3.new(0, 3.4, 0),
+			Material = Enum.Material.WoodPlanks, Color = Color3.fromRGB(120, 86, 52) }, plot)
+	end
+
+	-- ============ LAUFBAND (versteckt bis gekauft) ============
 	local conv = Instance.new("Model")
 	conv.Name = "Conveyor"
 	conv.Parent = plot
+	local beltPos = c + Vector3.new(18, 4, 3)
 
-	local belt = Instance.new("Part")
-	belt.Name = "Belt" ; belt.Anchored = true
-	belt.Size = Vector3.new(10, 1, 54)
-	belt.Position = c + Vector3.new(20, 4, 5)
-	belt.Material = Enum.Material.DiamondPlate
-	belt.Color = Color3.fromRGB(45, 48, 60)
-	belt.Transparency = 1
-	belt:SetAttribute("VisTransparency", 0)
-	belt.Parent = conv
-
-	local strip = Instance.new("Part")
-	strip.Name = "Strip" ; strip.Anchored = true ; strip.CanCollide = false
-	strip.Size = Vector3.new(6, 1.1, 54)
-	strip.Position = belt.Position + Vector3.new(0, 0.1, 0)
-	strip.Material = Enum.Material.Neon
-	strip.Color = accent
-	strip.Transparency = 1
-	strip:SetAttribute("VisTransparency", 0.25)
-	strip.Parent = conv
-
-	for _, off in ipairs({-22, 22}) do
-		local leg = Instance.new("Part")
-		leg.Name = "Leg" ; leg.Anchored = true
-		leg.Size = Vector3.new(3, 7, 3)
-		leg.Position = c + Vector3.new(20, 1.5, 5 + off)
-		leg.Material = Enum.Material.Metal
-		leg.Color = Color3.fromRGB(35, 38, 48)
-		leg.Transparency = 1
-		leg:SetAttribute("VisTransparency", 0)
-		leg.Parent = conv
+	newPart({ Name = "Belt", Size = Vector3.new(10, 1, 54), Position = beltPos,
+		Material = Enum.Material.DiamondPlate, Color = Color3.fromRGB(48, 52, 64), Transparency = 1 }, conv)
+	newPart({ Name = "Tread", Size = Vector3.new(8, 0.4, 54), Position = beltPos + Vector3.new(0, 0.7, 0),
+		Material = Enum.Material.DiamondPlate, Color = Color3.fromRGB(30, 32, 40), Transparency = 1 }, conv)
+	for _, rx in ipairs({ 5.3, -5.3 }) do
+		newPart({ Name = "Rail", Size = Vector3.new(0.7, 1.6, 54), Position = beltPos + Vector3.new(rx, 0.8, 0),
+			Material = Enum.Material.Metal, Color = Color3.fromRGB(70, 74, 86), Transparency = 1 }, conv)
 	end
+	for _, lx in ipairs({ -6, 6 }) do
+		for _, lz in ipairs({ -22, 24 }) do
+			newPart({ Name = "Leg", Size = Vector3.new(2.4, 3, 2.4), Position = c + Vector3.new(18 + lx, 2, 3 + lz),
+				Material = Enum.Material.Metal, Color = Color3.fromRGB(40, 42, 52), Transparency = 1 }, conv)
+		end
+	end
+	for _, rz in ipairs({ 24, -24 }) do
+		newPart({ Name = "Roller", Shape = Enum.PartType.Cylinder, Size = Vector3.new(10.6, 2, 2),
+			Position = beltPos + Vector3.new(0, -0.1, rz), Material = Enum.Material.Metal,
+			Color = Color3.fromRGB(88, 92, 104), Transparency = 1 }, conv)
+	end
+	newPart({ Name = "Collector", Size = Vector3.new(12, 9, 12), Position = c + Vector3.new(18, 5, -31),
+		Material = Enum.Material.Metal, Color = Color3.fromRGB(60, 64, 80), Transparency = 1 }, conv)
 
-	local bin = Instance.new("Part")
-	bin.Name = "Collector" ; bin.Anchored = true
-	bin.Size = Vector3.new(12, 8, 12)
-	bin.Position = c + Vector3.new(20, 4, -32)
-	bin.Material = Enum.Material.Metal
-	bin.Color = Color3.fromRGB(60, 64, 80)
-	bin.Transparency = 1
-	bin:SetAttribute("VisTransparency", 0.05)
-	bin.Parent = conv
+	local function marker(name, pos)
+		local m = newPart({ Name = name, Size = Vector3.new(1, 1, 1), Position = pos, Transparency = 1, CanCollide = false }, conv)
+		m:SetAttribute("NoFade", true)
+		return m
+	end
+	marker("BeltStart", beltPos + Vector3.new(0, 3.9, 24))
+	marker("BeltMid",   beltPos + Vector3.new(0, 3.9, 0))
+	marker("BeltEnd",   beltPos + Vector3.new(0, 3.9, -24))
 
-	local sMark = Instance.new("Part")
-	sMark.Name = "BeltStart" ; sMark.Anchored = true ; sMark.CanCollide = false
-	sMark.Transparency = 1 ; sMark.Size = Vector3.new(1, 1, 1)
-	sMark.Position = belt.Position + Vector3.new(0, 2.5, 24)
-	sMark.Parent = conv
+	-- ============ AUTO-MASCHINE (versteckt bis gekauft) ============
+	local machine = Instance.new("Model")
+	machine.Name = "Machine"
+	machine.Parent = plot
+	local housing = newPart({ Name = "Housing", Size = Vector3.new(11, 9, 11), Position = c + Vector3.new(18, 8.5, 35),
+		Material = Enum.Material.Metal, Color = Color3.fromRGB(54, 58, 70), Transparency = 1 }, machine)
+	newPart({ Name = "Mouth", Size = Vector3.new(7, 5, 0.8), Position = c + Vector3.new(18, 7, 29.6),
+		Material = Enum.Material.SmoothPlastic, Color = Color3.fromRGB(18, 20, 26), Transparency = 1 }, machine)
+	newPart({ Name = "Hopper", Size = Vector3.new(7, 3, 7), Position = c + Vector3.new(18, 13.6, 35),
+		Material = Enum.Material.Metal, Color = Color3.fromRGB(72, 78, 92), Transparency = 1 }, machine)
+	local mlight = newPart({ Name = "MLight", Size = Vector3.new(1.8, 1.8, 1.8), Position = c + Vector3.new(18, 12.4, 30.4),
+		Material = Enum.Material.SmoothPlastic, Color = Color3.fromRGB(255, 170, 80), Transparency = 1 }, machine)
+	local mpl = Instance.new("PointLight")
+	mpl.Color = Color3.fromRGB(255, 150, 60) ; mpl.Brightness = 2 ; mpl.Range = 14 ; mpl.Enabled = false ; mpl.Parent = mlight
+	local steam = newPart({ Name = "Steam", Size = Vector3.new(2, 1, 2), Position = c + Vector3.new(18, 8.5, 29.4),
+		Transparency = 1, CanCollide = false }, machine)
+	steam:SetAttribute("NoFade", true)
+	emitter(steam, { Name = "Steam", Texture = "rbxasset://textures/particles/smoke_main.dds",
+		Color = ColorSequence.new(Color3.fromRGB(230, 235, 245)), Lifetime = NumberRange.new(0.5, 1.1),
+		Rate = 26, Speed = NumberRange.new(3, 6), SpreadAngle = Vector2.new(20, 20),
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 3.2) }),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 1) }),
+		Acceleration = Vector3.new(0, 7, 0), EmissionDirection = Enum.NormalId.Top, LightEmission = 0.2 })
+	emitter(steam, { Name = "Sparks", Texture = "rbxasset://textures/particles/sparkles_main.dds",
+		Color = ColorSequence.new(Color3.fromRGB(255, 180, 70)), Lifetime = NumberRange.new(0.2, 0.45),
+		Rate = 50, Speed = NumberRange.new(8, 16), SpreadAngle = Vector2.new(50, 50),
+		Size = NumberSequence.new(0.35), Transparency = NumberSequence.new(0.1),
+		EmissionDirection = Enum.NormalId.Top, LightEmission = 0.8 })
+	local mbb = billboard(housing, "AUTO-MASCHINE", accent, 180, 40, 6)
+	mbb.Enabled = false
 
-	local eMark = Instance.new("Part")
-	eMark.Name = "BeltEnd" ; eMark.Anchored = true ; eMark.CanCollide = false
-	eMark.Transparency = 1 ; eMark.Size = Vector3.new(1, 1, 1)
-	eMark.Position = belt.Position + Vector3.new(0, 2.5, -22)
-	eMark.Parent = conv
+	-- Maschinen-Kaufpad (immer sichtbar)
+	local mpad = newPart({ Name = "MachinePad", Size = Vector3.new(5, 4, 5), Position = c + Vector3.new(9, 3.6, 35),
+		Material = Enum.Material.Metal, Color = Color3.fromRGB(50, 54, 66) }, plot)
+	newPart({ Name = "PadAccent", Size = Vector3.new(5.4, 0.8, 5.4), Position = c + Vector3.new(9, 5.6, 35),
+		Material = Enum.Material.SmoothPlastic, Color = accent }, plot)
+	billboard(mpad, "AUTO-MASCHINE\n200 Geld", accent, 160, 54, 4.5)
+	local mPrompt = Instance.new("ProximityPrompt")
+	mPrompt.Name = "BuyMachine" ; mPrompt.ActionText = "Maschine kaufen" ; mPrompt.ObjectText = "200 Geld"
+	mPrompt.KeyboardKeyCode = Enum.KeyCode.E ; mPrompt.HoldDuration = 0 ; mPrompt.MaxActivationDistance = 12
+	mPrompt.RequiresLineOfSight = false ; mPrompt.Enabled = false ; mPrompt.Parent = mpad
+
+	-- ============ WASCHANLAGE (versteckt bis gekauft) ============
+	local cleaner = Instance.new("Model")
+	cleaner.Name = "Cleaner"
+	cleaner.Parent = plot
+	for _, px in ipairs({ -6.5, 6.5 }) do
+		newPart({ Name = "Pillar", Size = Vector3.new(2.5, 12, 4), Position = c + Vector3.new(18 + px, 6, 3),
+			Material = Enum.Material.Metal, Color = Color3.fromRGB(58, 70, 94), Transparency = 1 }, cleaner)
+	end
+	local arch = newPart({ Name = "Arch", Size = Vector3.new(18, 2.6, 4.4), Position = c + Vector3.new(18, 12.6, 3),
+		Material = Enum.Material.Metal, Color = Color3.fromRGB(70, 84, 112), Transparency = 1 }, cleaner)
+	for _, bx in ipairs({ -4.1, 4.1 }) do
+		local brush = newPart({ Name = "Brush", Shape = Enum.PartType.Cylinder, Size = Vector3.new(8, 2.6, 2.6),
+			Material = Enum.Material.SmoothPlastic, Color = Color3.fromRGB(50, 120, 150), Transparency = 1 }, cleaner)
+		brush.CFrame = CFrame.new(c + Vector3.new(18 + bx, 7.9, 3)) * CFrame.Angles(0, 0, math.rad(90))
+	end
+	for _, nx in ipairs({ -3, 0, 3 }) do
+		local nz = newPart({ Name = "Nozzle", Size = Vector3.new(0.8, 0.8, 0.8), Position = c + Vector3.new(18 + nx, 11.2, 3),
+			Material = Enum.Material.Metal, Color = Color3.fromRGB(150, 170, 190), Transparency = 1 }, cleaner)
+		emitter(nz, { Name = "Spray", Texture = "rbxasset://textures/particles/sparkles_main.dds",
+			Color = ColorSequence.new(Color3.fromRGB(150, 205, 255)), Lifetime = NumberRange.new(0.3, 0.6),
+			Rate = 130, Speed = NumberRange.new(16, 24), SpreadAngle = Vector2.new(16, 16),
+			Size = NumberSequence.new(0.45), Transparency = NumberSequence.new(0.2),
+			Acceleration = Vector3.new(0, -50, 0), EmissionDirection = Enum.NormalId.Bottom, LightEmission = 0.4 })
+	end
+	local clight = newPart({ Name = "CLight", Size = Vector3.new(16, 0.6, 1), Position = c + Vector3.new(18, 14, 3),
+		Material = Enum.Material.SmoothPlastic, Color = Color3.fromRGB(120, 200, 255), Transparency = 1 }, cleaner)
+	local cpl = Instance.new("PointLight")
+	cpl.Color = Color3.fromRGB(120, 200, 255) ; cpl.Brightness = 1.6 ; cpl.Range = 20 ; cpl.Enabled = false ; cpl.Parent = clight
+	local cbb = billboard(arch, "WASCHANLAGE", accent, 170, 40, 4)
+	cbb.Enabled = false
+
+	-- Waschanlagen-Kaufpad (immer sichtbar)
+	local clpad = newPart({ Name = "CleanerPad", Size = Vector3.new(5, 4, 5), Position = c + Vector3.new(30, 3.6, 3),
+		Material = Enum.Material.Metal, Color = Color3.fromRGB(50, 54, 66) }, plot)
+	newPart({ Name = "PadAccent", Size = Vector3.new(5.4, 0.8, 5.4), Position = c + Vector3.new(30, 5.6, 3),
+		Material = Enum.Material.SmoothPlastic, Color = accent }, plot)
+	billboard(clpad, "WASCHANLAGE\n500 Geld", accent, 160, 54, 4.5)
+	local clPrompt = Instance.new("ProximityPrompt")
+	clPrompt.Name = "BuyCleaner" ; clPrompt.ActionText = "Waschanlage kaufen" ; clPrompt.ObjectText = "500 Geld"
+	clPrompt.KeyboardKeyCode = Enum.KeyCode.E ; clPrompt.HoldDuration = 0 ; clPrompt.MaxActivationDistance = 12
+	clPrompt.RequiresLineOfSight = false ; clPrompt.Enabled = false ; clPrompt.Parent = clpad
 end
 
 for i = 1, 6 do
@@ -318,6 +373,7 @@ serverScript.Source = [==[
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local Workspace = game:GetService("Workspace")
 
@@ -327,10 +383,17 @@ local Notify   = remotes:WaitForChild("Notify")
 local SellAll  = remotes:WaitForChild("SellAll")
 local SellItem = remotes:WaitForChild("SellItem")
 
-local CONVEYOR_COST = 100
-local START_MONEY   = 100
-local ITEM_NAME     = "Dreckiger Reifen"
-local ITEM_VALUES   = { ["Dreckiger Reifen"] = 25 }
+local CONVEYOR_COST    = 100
+local MACHINE_COST     = 200
+local CLEANER_COST     = 500
+local START_MONEY      = 100
+local MACHINE_INTERVAL = 2.6
+local TIRE_RADIUS      = 3
+local BELT_SPEED       = 10
+
+local DIRTY_NAME = "Dreckiger Reifen"
+local CLEAN_NAME = "Sauberer Reifen"
+local ITEM_VALUES = { [DIRTY_NAME] = 25, [CLEAN_NAME] = 60 }
 
 local plotsFolder = Workspace:WaitForChild("FactoryGame"):WaitForChild("Plots")
 local inventories = {}
@@ -345,6 +408,12 @@ local function getFreePlot()
 	for _, plot in ipairs(plotsFolder:GetChildren()) do
 		if plot:GetAttribute("OwnerUserId") == 0 then return plot end
 	end
+end
+
+local function getOwningPlot(inst)
+	local p = inst
+	while p and p.Parent ~= plotsFolder do p = p.Parent end
+	return p
 end
 
 local function setSign(plot, text)
@@ -395,80 +464,210 @@ local function sellInventory(player, onlyName)
 	syncPlayer(player)
 end
 
+-- ===== Reifen erstellen (Zylinder = Rad, Achse entlang X -> rollt in Z) =====
 local function makeTire()
 	local p = Instance.new("Part")
 	p.Name = "Reifen"
 	p.Shape = Enum.PartType.Cylinder
 	p.Size = Vector3.new(2, 6, 6)
-	p.Color = Color3.fromRGB(38, 34, 30)
+	p.Color = Color3.fromRGB(40, 36, 32)
 	p.Material = Enum.Material.Pebble
 	p.Anchored = true
 	p.CanCollide = false
+	p:SetAttribute("NoFade", true)
+
 	local rim = Instance.new("Part")
 	rim.Name = "Rim" ; rim.Shape = Enum.PartType.Cylinder
-	rim.Size = Vector3.new(2.2, 2.6, 2.6)
-	rim.Color = Color3.fromRGB(90, 88, 84)
+	rim.Size = Vector3.new(2.2, 2.8, 2.8)
+	rim.Color = Color3.fromRGB(150, 154, 160)
 	rim.Material = Enum.Material.Metal
-	rim.Anchored = true ; rim.CanCollide = false
+	rim.Anchored = false ; rim.CanCollide = false
+	rim:SetAttribute("NoFade", true)
 	rim.Parent = p
 	local weld = Instance.new("Weld")
-	weld.Part0 = p ; weld.Part1 = rim
-	weld.C0 = CFrame.new(0, 0, 0)
-	weld.Parent = p
-	return p
+	weld.Part0 = p ; weld.Part1 = rim ; weld.C0 = CFrame.new(0, 0, 0) ; weld.Parent = p
+
+	for k = 0, 1 do
+		local spoke = Instance.new("Part")
+		spoke.Name = "Spoke"
+		spoke.Size = Vector3.new(2.3, 0.5, 5.2)
+		spoke.Color = Color3.fromRGB(120, 124, 130)
+		spoke.Material = Enum.Material.Metal
+		spoke.Anchored = false ; spoke.CanCollide = false
+		spoke:SetAttribute("NoFade", true)
+		spoke.Parent = p
+		local sw = Instance.new("Weld")
+		sw.Part0 = p ; sw.Part1 = spoke ; sw.C0 = CFrame.Angles(math.rad(90 * k), 0, 0) ; sw.Parent = p
+	end
+	return p, rim
 end
 
-local function produce(plot, player)
+-- ===== Sichtbarkeit einer Gruppe (Laufband / Maschine / Waschanlage) =====
+local function setGroupVisible(container, visible, animate)
+	if not container then return end
+	for _, d in ipairs(container:GetDescendants()) do
+		if d:IsA("BasePart") then
+			if not d:GetAttribute("NoFade") then
+				local target = visible and (d:GetAttribute("VisTransparency") or 0) or 1
+				if animate then
+					TweenService:Create(d, TweenInfo.new(0.5, Enum.EasingStyle.Quad), { Transparency = target }):Play()
+				else
+					d.Transparency = target
+				end
+			end
+		elseif d:IsA("Light") then
+			d.Enabled = visible
+		elseif d:IsA("ParticleEmitter") then
+			d.Enabled = false
+		elseif d:IsA("BillboardGui") then
+			d.Enabled = visible
+		end
+	end
+end
+
+local function setPromptEnabled(plot, promptName, enabled)
+	for _, d in ipairs(plot:GetDescendants()) do
+		if d:IsA("ProximityPrompt") and d.Name == promptName then d.Enabled = enabled end
+	end
+end
+
+local function refreshPrompts(plot)
+	local owned = plot:GetAttribute("OwnerUserId") ~= 0
+	local hasC = plot:GetAttribute("HasConveyor")
+	local hasM = plot:GetAttribute("HasMachine")
+	local hasCl = plot:GetAttribute("HasCleaner")
+	setPromptEnabled(plot, "BuyConveyor", owned and not hasC)
+	setPromptEnabled(plot, "BuyMachine", owned and hasC and not hasM)
+	setPromptEnabled(plot, "BuyCleaner", owned and hasC and not hasCl)
+	setPromptEnabled(plot, "Build", owned and hasC)
+end
+
+-- ===== Maschinen-Bau-Effekt (Dampf, Funken, Licht-Puls) =====
+local function machineBuildEffect(machine)
+	if not machine then return end
+	local light = machine:FindFirstChild("MLight")
+	local steam = machine:FindFirstChild("Steam")
+	if steam then
+		for _, e in ipairs(steam:GetChildren()) do
+			if e:IsA("ParticleEmitter") then e.Enabled = true end
+		end
+	end
+	local pl = light and light:FindFirstChildWhichIsA("PointLight")
+	if pl then
+		TweenService:Create(pl, TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.Out, 1, true), { Brightness = 6 }):Play()
+	end
+	task.wait(0.9)
+	if steam then
+		for _, e in ipairs(steam:GetChildren()) do
+			if e:IsA("ParticleEmitter") then e.Enabled = false end
+		end
+	end
+end
+
+-- ===== Wasch-Effekt (Wasser, Buersten drehen, Reifen wird sauber) =====
+local function doWash(tire, cleaner)
+	if not cleaner or not tire or not tire.Parent then return end
+	local emitters = {}
+	for _, d in ipairs(cleaner:GetDescendants()) do
+		if d:IsA("ParticleEmitter") and d.Name == "Spray" then
+			d.Enabled = true ; table.insert(emitters, d)
+		end
+	end
+	local brushes = {}
+	for _, d in ipairs(cleaner:GetChildren()) do
+		if d:IsA("BasePart") and d.Name == "Brush" then
+			table.insert(brushes, { part = d, base = d.CFrame })
+		end
+	end
+	local spinning = true
+	task.spawn(function()
+		local t0 = os.clock()
+		while spinning do
+			local ang = (os.clock() - t0) * 12
+			for _, b in ipairs(brushes) do
+				if b.part.Parent then b.part.CFrame = b.base * CFrame.Angles(ang, 0, 0) end
+			end
+			RunService.Heartbeat:Wait()
+		end
+		for _, b in ipairs(brushes) do
+			if b.part.Parent then b.part.CFrame = b.base end
+		end
+	end)
+	TweenService:Create(tire, TweenInfo.new(1.0), { Color = Color3.fromRGB(24, 24, 28), Reflectance = 0.18 }):Play()
+	task.wait(1.2)
+	spinning = false
+	for _, e in ipairs(emitters) do e.Enabled = false end
+	if tire.Parent then tire.Material = Enum.Material.SmoothPlastic end
+end
+
+-- ===== Reifen ueber das Laufband bewegen (echtes Rollen + Waschstation) =====
+local function travel(plot, player, conv)
+	local startP = conv:FindFirstChild("BeltStart")
+	local midP   = conv:FindFirstChild("BeltMid")
+	local endP   = conv:FindFirstChild("BeltEnd")
+	local collector = conv:FindFirstChild("Collector")
+	if not (startP and endP) then return end
+
+	local tire, rim = makeTire()
+	tire.CFrame = startP.CFrame
+	tire.Parent = conv
+
+	local startPos = startP.Position
+	local endPos = endP.Position
+	local dir = endPos - startPos
+	local total = dir.Magnitude
+	local unit = dir.Unit
+	local traveled = 0
+	local washed = false
+	local hasCleaner = plot:GetAttribute("HasCleaner")
+	local cleaner = plot:FindFirstChild("Cleaner")
+	local midDist = midP and (midP.Position - startPos).Magnitude or math.huge
+
+	while traveled < total do
+		local dt = RunService.Heartbeat:Wait()
+		traveled = math.min(traveled + BELT_SPEED * dt, total)
+		local pos = startPos + unit * traveled
+		tire.CFrame = CFrame.new(pos) * CFrame.Angles(-traveled / TIRE_RADIUS, 0, 0)
+		if (not washed) and hasCleaner and traveled >= midDist then
+			washed = true
+			doWash(tire, cleaner)
+		end
+		if not tire.Parent then return end
+	end
+
+	local clean = washed and hasCleaner
+	local itemName = clean and CLEAN_NAME or DIRTY_NAME
+	addItem(player, itemName, 1)
+	Notify:FireClient(player, "+1 " .. itemName, "good")
+
+	local dropPos = (collector and collector.Position or endPos) + Vector3.new(0, -1.5, 0)
+	local info = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	local drop = TweenService:Create(tire, info, { CFrame = CFrame.new(dropPos) * CFrame.Angles(-total / TIRE_RADIUS, 0, 0), Transparency = 1 })
+	if rim then TweenService:Create(rim, info, { Transparency = 1 }):Play() end
+	drop.Completed:Connect(function() tire:Destroy() end)
+	drop:Play()
+end
+
+local function produce(plot, player, fromMachine)
 	if not plot:GetAttribute("HasConveyor") then
 		Notify:FireClient(player, "Du brauchst zuerst ein Laufband!", "bad")
 		return
 	end
 	local conv = plot:FindFirstChild("Conveyor")
 	if not conv then return end
-	local startP = conv:FindFirstChild("BeltStart")
-	local endP = conv:FindFirstChild("BeltEnd")
-	if not (startP and endP) then return end
-
-	local tire = makeTire()
-	tire.CFrame = startP.CFrame
-	tire.Parent = conv
-	local rim = tire:FindFirstChild("Rim")
-	if rim then rim.CFrame = tire.CFrame end
-
-	local info = TweenInfo.new(2.2, Enum.EasingStyle.Linear)
-	local goal = { CFrame = CFrame.new(endP.Position) }
-	local tw = TweenService:Create(tire, info, goal)
-	if rim then TweenService:Create(rim, info, { CFrame = CFrame.new(endP.Position) }):Play() end
-	tw.Completed:Connect(function()
-		addItem(player, ITEM_NAME, 1)
-		Notify:FireClient(player, "+1 " .. ITEM_NAME, "good")
-		local drop = TweenService:Create(tire, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = tire.CFrame * CFrame.new(0, -8, 0), Transparency = 1 })
-		drop.Completed:Connect(function() tire:Destroy() end)
-		drop:Play()
-	end)
-	tw:Play()
-end
-
-local function setConveyorVisible(plot, visible, animate)
-	local conv = plot:FindFirstChild("Conveyor")
-	if not conv then return end
-	for _, part in ipairs(conv:GetChildren()) do
-		if part:IsA("BasePart") and part.Name ~= "BeltStart" and part.Name ~= "BeltEnd" then
-			local target = visible and (part:GetAttribute("VisTransparency") or 0) or 1
-			if animate then
-				TweenService:Create(part, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Transparency = target }):Play()
-			else
-				part.Transparency = target
-			end
-		end
+	if fromMachine then
+		machineBuildEffect(plot:FindFirstChild("Machine"))
 	end
+	task.spawn(travel, plot, player, conv)
 end
 
-local function setPrompts(plot, hasConveyor)
-	local shop = plot:FindFirstChild("ShopPart")
-	if shop then local pr = shop:FindFirstChildWhichIsA("ProximityPrompt") if pr then pr.Enabled = not hasConveyor end end
-	local pile = plot:FindFirstChild("KruemelPile")
-	if pile then local pr = pile:FindFirstChildWhichIsA("ProximityPrompt") if pr then pr.Enabled = hasConveyor end end
+local function startMachineLoop(plot, player)
+	task.spawn(function()
+		while plot.Parent and plot:GetAttribute("HasMachine") and plot:GetAttribute("OwnerUserId") == player.UserId do
+			produce(plot, player, true)
+			task.wait(MACHINE_INTERVAL)
+		end
+	end)
 end
 
 local function buyConveyor(plot, player)
@@ -479,14 +678,51 @@ local function buyConveyor(plot, player)
 	end
 	addMoney(player, -CONVEYOR_COST)
 	plot:SetAttribute("HasConveyor", true)
-	setConveyorVisible(plot, true, true)
-	setPrompts(plot, true)
+	setGroupVisible(plot:FindFirstChild("Conveyor"), true, true)
+	refreshPrompts(plot)
 	Notify:FireClient(player, "Laufband gekauft! Halte E am Kruemel-Haufen.", "good")
 	syncPlayer(player)
 end
 
+local function buyMachine(plot, player)
+	if not plot:GetAttribute("HasConveyor") then
+		Notify:FireClient(player, "Kaufe zuerst ein Laufband!", "bad")
+		return
+	end
+	if plot:GetAttribute("HasMachine") then return end
+	if getMoney(player) < MACHINE_COST then
+		Notify:FireClient(player, "Nicht genug Geld! (200 noetig)", "bad")
+		return
+	end
+	addMoney(player, -MACHINE_COST)
+	plot:SetAttribute("HasMachine", true)
+	setGroupVisible(plot:FindFirstChild("Machine"), true, true)
+	refreshPrompts(plot)
+	startMachineLoop(plot, player)
+	Notify:FireClient(player, "Auto-Maschine gekauft! Baut jetzt automatisch.", "good")
+	syncPlayer(player)
+end
+
+local function buyCleaner(plot, player)
+	if not plot:GetAttribute("HasConveyor") then
+		Notify:FireClient(player, "Kaufe zuerst ein Laufband!", "bad")
+		return
+	end
+	if plot:GetAttribute("HasCleaner") then return end
+	if getMoney(player) < CLEANER_COST then
+		Notify:FireClient(player, "Nicht genug Geld! (500 noetig)", "bad")
+		return
+	end
+	addMoney(player, -CLEANER_COST)
+	plot:SetAttribute("HasCleaner", true)
+	setGroupVisible(plot:FindFirstChild("Cleaner"), true, true)
+	refreshPrompts(plot)
+	Notify:FireClient(player, "Waschanlage gekauft! Reifen werden jetzt sauber (mehr Geld).", "good")
+	syncPlayer(player)
+end
+
 ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
-	local plot = prompt:FindFirstAncestorWhichIsA("Model")
+	local plot = getOwningPlot(prompt)
 	if not plot or plot.Parent ~= plotsFolder then return end
 	if plot:GetAttribute("OwnerUserId") ~= player.UserId then
 		Notify:FireClient(player, "Das ist nicht dein Plot!", "bad")
@@ -494,8 +730,12 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 	end
 	if prompt.Name == "BuyConveyor" then
 		buyConveyor(plot, player)
+	elseif prompt.Name == "BuyMachine" then
+		buyMachine(plot, player)
+	elseif prompt.Name == "BuyCleaner" then
+		buyCleaner(plot, player)
 	elseif prompt.Name == "Build" then
-		produce(plot, player)
+		produce(plot, player, false)
 	end
 end)
 
@@ -521,8 +761,12 @@ local function onPlayerAdded(player)
 	if plot then
 		plot:SetAttribute("OwnerUserId", player.UserId)
 		plot:SetAttribute("HasConveyor", false)
-		setConveyorVisible(plot, false, false)
-		setPrompts(plot, false)
+		plot:SetAttribute("HasMachine", false)
+		plot:SetAttribute("HasCleaner", false)
+		setGroupVisible(plot:FindFirstChild("Conveyor"), false, false)
+		setGroupVisible(plot:FindFirstChild("Machine"), false, false)
+		setGroupVisible(plot:FindFirstChild("Cleaner"), false, false)
+		refreshPrompts(plot)
 		setSign(plot, player.Name)
 	else
 		Notify:FireClient(player, "Alle 6 Plots sind belegt!", "bad")
@@ -546,9 +790,13 @@ Players.PlayerRemoving:Connect(function(player)
 	if plot then
 		plot:SetAttribute("OwnerUserId", 0)
 		plot:SetAttribute("HasConveyor", false)
+		plot:SetAttribute("HasMachine", false)
+		plot:SetAttribute("HasCleaner", false)
 		setSign(plot, "Frei")
-		setConveyorVisible(plot, false, false)
-		setPrompts(plot, false)
+		setGroupVisible(plot:FindFirstChild("Conveyor"), false, false)
+		setGroupVisible(plot:FindFirstChild("Machine"), false, false)
+		setGroupVisible(plot:FindFirstChild("Cleaner"), false, false)
+		refreshPrompts(plot)
 	end
 	inventories[player.UserId] = nil
 end)
@@ -579,7 +827,8 @@ local Notify   = remotes:WaitForChild("Notify")
 local SellAll  = remotes:WaitForChild("SellAll")
 local SellItem = remotes:WaitForChild("SellItem")
 
-local ITEM_VALUE = 25
+local ITEM_VALUES = { ["Dreckiger Reifen"] = 25, ["Sauberer Reifen"] = 60 }
+local function valueOf(name) return ITEM_VALUES[name] or 0 end
 local currentInv = {}
 
 local function create(class, props)
@@ -703,13 +952,16 @@ local function clearList()
 end
 
 local function makeRow(name, count, order)
+	local value = valueOf(name)
+	local clean = string.find(name, "Sauber") ~= nil
+	local iconColor = clean and Color3.fromRGB(36, 38, 46) or Color3.fromRGB(44, 38, 33)
 	local row = create("Frame", { Parent = list, Size = UDim2.new(1, 0, 0, 66),
 		BackgroundColor3 = Color3.fromRGB(32, 35, 48), BorderSizePixel = 0, LayoutOrder = order })
 	create("UICorner", { CornerRadius = UDim.new(0, 12), Parent = row })
 	local icon = create("Frame", { Parent = row, Size = UDim2.new(0, 50, 0, 50),
-		Position = UDim2.new(0, 8, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), BackgroundColor3 = Color3.fromRGB(42, 38, 33) })
+		Position = UDim2.new(0, 8, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), BackgroundColor3 = iconColor })
 	create("UICorner", { CornerRadius = UDim.new(1, 0), Parent = icon })
-	create("UIStroke", { Parent = icon, Color = Color3.fromRGB(18, 16, 14), Thickness = 4 })
+	create("UIStroke", { Parent = icon, Color = clean and Color3.fromRGB(120, 200, 255) or Color3.fromRGB(18, 16, 14), Thickness = 4 })
 	local hole = create("Frame", { Parent = icon, Size = UDim2.new(0, 18, 0, 18),
 		Position = UDim2.new(0.5, 0, 0.5, 0), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = Color3.fromRGB(24, 26, 36) })
 	create("UICorner", { CornerRadius = UDim.new(1, 0), Parent = hole })
@@ -717,7 +969,7 @@ local function makeRow(name, count, order)
 		Size = UDim2.new(0.55, 0, 0, 24), Text = name, Font = Enum.Font.GothamBold,
 		TextColor3 = Color3.fromRGB(255, 255, 255), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 16 })
 	create("TextLabel", { Parent = row, BackgroundTransparency = 1, Position = UDim2.new(0, 68, 0, 34),
-		Size = UDim2.new(0.55, 0, 0, 20), Text = "Anzahl: " .. count .. "   Wert: " .. (count * ITEM_VALUE),
+		Size = UDim2.new(0.55, 0, 0, 20), Text = "Anzahl: " .. count .. "   Wert: " .. (count * value),
 		Font = Enum.Font.Gotham, TextColor3 = Color3.fromRGB(160, 165, 180), TextXAlignment = Enum.TextXAlignment.Left, TextSize = 13 })
 	local sb = create("TextButton", { Parent = row, AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.new(0, 92, 0, 42), Text = "Verkaufen",
@@ -735,13 +987,13 @@ local function renderInventory()
 	for name, count in pairs(currentInv) do
 		if count and count > 0 then
 			any = true ; order = order + 1
-			total = total + count * ITEM_VALUE
+			total = total + count * valueOf(name)
 			makeRow(name, count, order)
 		end
 	end
 	if not any then
-		create("TextLabel", { Parent = list, Size = UDim2.new(1, 0, 0, 90), BackgroundTransparency = 1,
-			Text = "Noch keine Items.\nBaue Reifen am Kruemel-Haufen\n(E gedrueckt halten)!",
+		create("TextLabel", { Parent = list, Size = UDim2.new(1, 0, 0, 100), BackgroundTransparency = 1,
+			Text = "Noch keine Items.\nBaue Reifen am Kruemel-Haufen (E halten)\noder kaufe eine Auto-Maschine!",
 			Font = Enum.Font.Gotham, TextColor3 = Color3.fromRGB(150, 150, 160), TextSize = 15 })
 	end
 	totalLabel.Text = "Gesamtwert: " .. total
@@ -797,7 +1049,7 @@ local function toast(msg, kind)
 	end)
 end
 
--- ===== Lego-Bau-Animation (kosmetisch beim E-Halten) =====
+-- ===== Lego-Bau-Animation (kosmetisch beim E-Halten am Kruemel-Haufen) =====
 local activeBuild = nil
 local function startAssembly(prompt)
 	local pile = prompt.Parent
@@ -819,7 +1071,7 @@ local function startAssembly(prompt)
 		pieces[i] = pc
 		local tAng = (i / n) * math.pi * 2
 		local target = base + Vector3.new(math.cos(tAng) * 2.6, 0, math.sin(tAng) * 2.6)
-		TweenService:Create(pc, TweenInfo.new(4.6, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {
+		TweenService:Create(pc, TweenInfo.new(3.6, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {
 			CFrame = CFrame.new(target) * CFrame.Angles(0, tAng, math.rad(90)),
 			Color = Color3.fromRGB(36, 32, 28),
 		}):Play()
